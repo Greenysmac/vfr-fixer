@@ -2,6 +2,8 @@
 
 VFR Fixer is a panel for Adobe Premiere Pro. It finds the variable frame rate (VFR) clips in your projects and replaces them with constant frame rate copies, so they stay in sync and cut on the right frame. It can also tag the clips or list them.
 
+![VFR Fixer after a scan: four clips that may drift out of sync, each with its frame rate and how far it dips, and the button to fix them](docs/images/scan.png)
+
 Version 0.70. Free and open source (GPL v3). Works on macOS and Windows. Versions before 0.70 were called Premiere VFR Scanner.
 
 To use it, download the package for your system from the [Releases page](https://github.com/Greenysmac/vfr-fixer/releases) and follow [Install](#install). You don't need to build anything.

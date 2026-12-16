@@ -12,6 +12,7 @@ vite.es.config.ts
 vitest.config.ts
 licenses/**
 docs/how-files-are-made.md
+docs/images/scan.png
 native/addmeta.swift
 dev/gallery/fixtures.ts
 src/**
