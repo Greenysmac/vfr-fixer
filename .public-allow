@@ -12,7 +12,10 @@ vite.es.config.ts
 vitest.config.ts
 licenses/**
 docs/how-files-are-made.md
-docs/images/scan.png
+docs/guide.md
+docs/technical.md
+docs/images/*.png
+.github/FUNDING.yml
 native/addmeta.swift
 dev/gallery/fixtures.ts
 src/**
