@@ -11,7 +11,7 @@ const row = (id: string, path: string, selected = true) => ({ id, name: path.spl
 function input(over: Partial<RunReportInput> = {}): RunReportInput {
   const sizes: Record<string, number> = { "/m/Trip CFR/a CFR 30.mov": 30e6, "/m/Trip CFR/b CFR 30.mov": 24e6 };
   return {
-    panelVersion: "0.70.0",
+    panelVersion: "0.71.0",
     projectPath: "/p/Lake Trip.prproj",
     mode: "duplicate",
     outcome: {

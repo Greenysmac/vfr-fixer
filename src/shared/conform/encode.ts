@@ -18,6 +18,7 @@
  */
 import type { MediaDetails } from "../types";
 import type { TargetRate } from "./rates";
+import type { Muxer, OutputContainer } from "./container";
 
 export type Codec = "prores" | "hevc";
 
@@ -503,11 +504,37 @@ export interface EncodeJob {
    * out (or null) when the probe didn't say: the audio is then copied.
    */
   audioCodecs?: string[] | null;
+  /**
+   * The copy's container as FFmpeg's muxer name (outputContainer(source, codec).muxer). Passed with `-f`, so the
+   * muxer never depends on the output's name (the private partial name included).
+   */
+  container: Muxer;
 }
 
 /** Keyframes: one a second, a GOP of the target rate rounded. */
 export function gopSize(rate: TargetRate): number {
   return Math.max(1, Math.round(rate.rate));
+}
+
+/**
+ * HEVC's hvc1 sample entry, which Apple's players and Premiere want, for the containers that have sample entries
+ * (MOV and MP4). Matroska has none: its HEVC is V_MPEGH/ISO/HEVC whatever the tag, so nothing is asked.
+ */
+function hvc1Tag(container: Muxer): string[] {
+  return container === "matroska" ? [] : ["-tag:v", "hvc1"];
+}
+
+/**
+ * Closed GOP for the hardware HEVC encoders: every keyframe an IDR, none an open-GOP CRA, so each second can be cut or
+ * relinked on its own. VideoToolbox: no B-frames (measured: IDR every 24 frames, no CRA). NVENC and QSV measured on the Dell
+ * (IDR every 24); QSV's `-idr_interval 1` makes a CRA at every other keyframe, so it is never used. AMF per its options.
+ */
+export function closedGop(enc: string): string[] {
+  if (enc.indexOf("videotoolbox") >= 0) return ["-bf", "0"];
+  if (enc.indexOf("nvenc") >= 0) return ["-forced-idr", "1", "-no-scenecut", "1", "-strict_gop", "1"];
+  if (enc.indexOf("qsv") >= 0) return ["-flags", "+cgop", "-idr_interval", "0"];
+  if (enc.indexOf("amf") >= 0) return ["-gops_per_idr", "1", "-header_insertion_mode", "idr"];
+  return [];
 }
 
 /** Video encoder arguments for one job. */
@@ -519,9 +546,9 @@ export function videoArgs(j: EncodeJob): string[] {
       : ["-c:v", "prores_ks", "-profile:v", "2", "-vendor", "apl0", "-pix_fmt", "yuv422p10le"];
   }
   if (!j.hardwareEncoder) {
-    // No hardware encoder for this file (encoderFor): libx265, which picks the profile from the pixel format. The hvc1 tag is kept.
+    // No hardware encoder for this file (encoderFor): libx265, which picks the profile from the pixel format. The hvc1 tag is kept (hvc1Tag).
     const q = SOFTWARE_QUALITY.hevc;
-    return [...q.args(quality(q.encoder, j.details), q.preset, gopSize(j.rate)), "-pix_fmt", SW_PIXFMT[f], "-tag:v", "hvc1"];
+    return [...q.args(quality(q.encoder, j.details), q.preset, gopSize(j.rate)), "-pix_fmt", SW_PIXFMT[f], ...hvc1Tag(j.container)];
   }
   const enc = j.hardwareEncoder;
   const args = ["-c:v", enc];
@@ -530,21 +557,34 @@ export function videoArgs(j: EncodeJob): string[] {
   if (q) args.push(...q.args(quality(enc, j.details)));
   args.push("-g", String(gopSize(j.rate)));
   if (j.codec === "hevc") {
+    args.push(...closedGop(enc));
     if (f === "10bit420") args.push("-profile:v", "main10");
     if (f === "10bit422" || f === "8bit422") args.push("-profile:v", "rext");
-    args.push("-tag:v", "hvc1");
+    args.push(...hvc1Tag(j.container));
   }
   args.push("-pix_fmt", hardwarePixFmt(enc, f));
   return args;
 }
 
-/** Audio codecs a .mov holds as they are. Anything else (Opus, FLAC, Vorbis, MP3 and so on) is re-encoded. */
-const MOV_COPYABLE_AUDIO = /^(aac|alac|apple_apac|pcm_(s16le|s24le|s32le|f32le|s16be|s24be))$/;
+/**
+ * Audio codecs each container's copy keeps as they are; any other sound makes every audio stream 24-bit PCM.
+ * MOV: as before, Opus, FLAC, Vorbis, MP3 and the rest are re-encoded (the mov muxer refuses Opus and FLAC outright).
+ * MP4 (.mp4 and .m4v): the same list as MOV. The mp4 muxer would take Opus, FLAC, AC-3 and E-AC-3 as they are, but
+ * Premiere 2027 shows no sound for Opus or FLAC in an MP4 (walk of 0.71, Wed 12/16), so those are made 24-bit PCM,
+ * which it plays. MP3 is left out: the mp4 muxer refuses MP3 under 16 kHz.
+ * Matroska: an .mkv copy is only made from an .mkv source, so whatever sound the source holds fits; always copied.
+ */
+const COPYABLE_AUDIO: Record<Muxer, RegExp | null> = {
+  mov: /^(aac|alac|apple_apac|pcm_(s16le|s24le|s32le|f32le|s16be|s24be))$/,
+  mp4: /^(aac|alac|apple_apac|pcm_(s16le|s24le|s32le|f32le|s16be|s24be))$/,
+  matroska: null,
+};
 
-/** True when every audio stream can be copied into a .mov. No probe result means copy, as before. */
-export function canCopyAudio(codecs: string[] | null | undefined): boolean {
-  if (!codecs) return true;
-  return codecs.every((c) => MOV_COPYABLE_AUDIO.test(c.toLowerCase()));
+/** True when every audio stream can be copied into the copy's container as it is. No probe result means copy, as before. */
+export function canCopyAudio(codecs: string[] | null | undefined, container: Muxer): boolean {
+  const list = COPYABLE_AUDIO[container];
+  if (!codecs || !list) return true;
+  return codecs.every((c) => list.test(c.toLowerCase()));
 }
 
 /**
@@ -565,20 +605,29 @@ export function decodableAudio(codecsText: string): Set<string> | null {
 }
 
 /**
- * Why a file's sound can't be carried, or null when it can. A .mov takes the copyable codecs as they are; every
- * other stream is decoded to PCM, so each one must be a codec this FFmpeg can decode. `decodable` null means
- * unknown, which lets the file through as before.
+ * Why a file's sound can't be carried into the copy's container, or null when it can. The container takes its
+ * copyable codecs as they are (canCopyAudio); every other stream is decoded to PCM, so each one must be a codec this
+ * FFmpeg can decode. The line names the copy's own extension (".mp4", ".mkv"). `decodable` null means unknown, which
+ * lets the file through as before.
  */
-export function audioProblem(codecs: string[] | null | undefined, decodable: ReadonlySet<string> | null | undefined): string | null {
-  if (!codecs || !decodable || canCopyAudio(codecs)) return null;
+export function audioProblem(codecs: string[] | null | undefined, decodable: ReadonlySet<string> | null | undefined, container: OutputContainer): string | null {
+  if (!codecs || !decodable || canCopyAudio(codecs, container.muxer)) return null;
   const bad = codecs.filter((c) => !decodable.has(c.toLowerCase()));
   if (bad.length === 0) return null;
-  return `Its sound (${Array.from(new Set(bad)).join(", ")}) can't go into a .mov as it is, and FFmpeg can't convert it, so it was left alone.`;
+  return `Its sound (${Array.from(new Set(bad)).join(", ")}) can't go into a ${container.ext} as it is, and FFmpeg can't convert it, so it was left alone.`;
+}
+
+/**
+ * The mov and mp4 muxers' flag that writes every file-level tag (Apple's keys included) instead of only the ones
+ * they know. Matroska writes every tag anyway and has no such flag.
+ */
+function movFlags(container: Muxer): string[] {
+  return container === "matroska" ? [] : ["-movflags", "+use_metadata_tags"];
 }
 
 /**
  * The whole FFmpeg command after "ffmpeg". Audio tracks are copied as is
- * (iPhone spatial audio included) when a .mov can hold them all; otherwise
+ * (iPhone spatial audio included) when the copy's container can hold them all (canCopyAudio); otherwise
  * every audio stream becomes 24-bit PCM, same count and order. Timecode and file-level metadata carried,
  * `-n` so nothing is ever overwritten, progress on stdout. `-noautorotate`
  * keeps a phone clip's stored size and rotation flag as they were, so the
@@ -595,9 +644,10 @@ export function ffmpegArgs(j: EncodeJob): string[] {
     ...videoArgs(j),
     ...colorArgs(j.details),
     "-fps_mode", "cfr", "-r", j.rate.fraction,
-    "-c:a", canCopyAudio(j.audioCodecs) ? "copy" : "pcm_s24le",
-    "-map_metadata", "0", "-movflags", "+use_metadata_tags",
+    "-c:a", canCopyAudio(j.audioCodecs, j.container) ? "copy" : "pcm_s24le",
+    "-map_metadata", "0", ...movFlags(j.container),
     "-progress", "pipe:1", "-nostats", "-loglevel", "error",
+    "-f", j.container,
     j.output,
   ];
 }

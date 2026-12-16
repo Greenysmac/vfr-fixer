@@ -1,11 +1,11 @@
-/** The GitHub page docs/how-files-are-made.md and its line in the README. */
+/** The GitHub page docs/how-files-are-made.md and its line in the technical details (docs/technical.md, moved out of the README Wed 12/16). */
 import { describe, it, expect } from "vitest";
 import fs from "fs";
 import path from "path";
 
 const repo = path.resolve(__dirname, "..", "..");
 const page = fs.readFileSync(path.join(repo, "docs", "how-files-are-made.md"), "utf8");
-const readme = fs.readFileSync(path.join(repo, "README.md"), "utf8");
+const technical = fs.readFileSync(path.join(repo, "docs", "technical.md"), "utf8");
 
 describe("How VFR Fixer makes new files", () => {
   it("has the outline, in order", () => {
@@ -49,9 +49,10 @@ describe("How VFR Fixer makes new files", () => {
     expect(page).not.toMatch(/Jeff|Greenberg/);
     expect(page).not.toMatch(/\/Volumes\/|\/Users\/|[A-Z]:\\/);
   });
-  it("the README links it after the quality paragraph and in its own line", () => {
-    expect(readme.match(/\(docs\/how-files-are-made\.md\)/g)).toHaveLength(2);
-    expect(readme).toContain("Each HEVC copy has a keyframe every second. Its quality setting depends on the kind of file (50 fps or faster, up to 1080p, up to 2.7K, 4K 8-bit, 4K 10-bit): the smallest setting that kept the test clips of that kind at a VMAF score of at least 90 in their worst 5 percent of frames, on an Apple silicon Mac and on a Windows laptop with Nvidia and Intel graphics. AMD is not tested. Screen recordings were not part of the measurement. More in [docs/how-files-are-made.md](docs/how-files-are-made.md).");
-    expect(readme).not.toContain("one fixed value per encoder");
+  it("the technical details link it after the quality paragraph and in its own line", () => {
+    expect(technical.match(/\(how-files-are-made\.md\)/g)).toHaveLength(2);
+    expect(technical).toContain("Each HEVC copy has a keyframe every second. Its quality setting depends on the kind of file (50 fps or faster, up to 1080p, up to 2.7K, 4K 8-bit, 4K 10-bit): the smallest setting that kept the test clips of that kind at a VMAF score of at least 90 in their worst 5 percent of frames, on an Apple silicon Mac and on a Windows laptop with Nvidia and Intel graphics. AMD is not tested. Screen recordings were not part of the measurement. More in [how-files-are-made.md](how-files-are-made.md).");
+    expect(technical).not.toContain("one fixed value per encoder");
   });
+
 });

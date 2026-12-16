@@ -18,18 +18,19 @@ const draw = (over: Partial<React.ComponentProps<typeof TipCard>> = {}) => rende
 );
 
 describe("the tip constants (H14)", () => {
-  it("are all empty tonight, so neither the card nor the footer link shows", () => {
-    expect([TIP_URL, TIP_WHY, TIP_CODE, TIP_FREE_URL]).toEqual(["", "", "", ""]);
-    expect(showTipCard({ url: TIP_URL, turnedOff: false, notNow: false, converted: 3, isError: false })).toBe(false);
-    expect(renderToStaticMarkup(<About />)).not.toContain("Tip Jeff");
+  it("the link is Ko-fi and the rest is empty, so only the footer link shows, not the card", () => {
+    expect(TIP_URL).toBe("https://ko-fi.com/greenysmac");
+    expect([TIP_WHY, TIP_CODE, TIP_FREE_URL]).toEqual(["", "", ""]);
+    expect(showTipCard({ url: TIP_URL, code: TIP_CODE, turnedOff: false, notNow: false, converted: 3, isError: false })).toBe(false);
   });
 });
 
 describe("when the tip card shows", () => {
-  const base = { url: URL, turnedOff: false, notNow: false, converted: 2, isError: false };
+  const base = { url: URL, code: "THANKS1", turnedOff: false, notNow: false, converted: 2, isError: false };
   it("after a finished conform that converted a file, while the link is set", () => {
     expect(showTipCard(base)).toBe(true);
     expect(showTipCard({ ...base, url: "" })).toBe(false);
+    expect(showTipCard({ ...base, code: "" })).toBe(false);
     expect(showTipCard({ ...base, converted: 0 })).toBe(false);
     expect(showTipCard({ ...base, isError: true })).toBe(false);
   });
@@ -60,7 +61,7 @@ describe("the thank-you code", () => {
   });
   it("a wrong code shows the line under the field, tied to it", () => {
     const html = draw({ initial: { entered: "nope", wrong: true } });
-    expect(html).toContain('<p class="aside is-error" id="tip-code-wrong">That code didn&#x27;t work. It&#x27;s on the thank-you page after a tip.</p>');
+    expect(html).toContain('<p class="aside is-error" id="tip-code-wrong">That code didn&#x27;t work. It&#x27;s in Ko-fi&#x27;s thank-you message after a tip.</p>');
     expect(html).toContain('aria-describedby="tip-code-wrong"');
   });
   it("a good code replaces the card with the thanks", () => {

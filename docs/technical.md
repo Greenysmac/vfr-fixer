@@ -24,15 +24,15 @@ Phone cameras, screen recorders and some game capture tools record variable fram
 
 ## Install
 
-Download the `.zxp` for your system from the [Releases page](https://github.com/Greenysmac/vfr-fixer/releases): `VFR-Fixer-0.70-mac.zxp` or `VFR-Fixer-0.70-win.zxp`. Check it against `SHA256SUMS.txt` if you like.
+Download the `.zxp` for your system from the [Releases page](https://github.com/Greenysmac/vfr-fixer/releases): `VFR-Fixer-0.71-mac.zxp` or `VFR-Fixer-0.71-win.zxp`. Check it against `SHA256SUMS.txt` if you like.
 
 Install the `.zxp` with a ZXP installer. Any of these works:
 
 - The aescripts ZXP Installer.
 - Anastasiy's Extension Manager.
 - Adobe's command line tool, the Unified Plugin Installer Agent (UPIA), which replaced ExManCmd and comes with the Creative Cloud desktop app. The command differs by system:
-  - Mac, in `/Library/Application\ Support/Adobe/Adobe\ Desktop\ Common/RemoteComponents/UPI/UnifiedPluginInstallerAgent/UnifiedPluginInstallerAgent.app`: `./UnifiedPluginInstallerAgent --install VFR-Fixer-0.70-mac.zxp`
-  - Windows, in `C:\Program Files\Common Files\Adobe\Adobe Desktop Common\RemoteComponents\UPI\UnifiedPluginInstallerAgent`: `UnifiedPluginInstallerAgent.exe /install "VFR-Fixer-0.70-win.zxp"`. `UnifiedPluginInstallerAgent.exe /list all` then lists it as enabled.
+  - Mac, in `/Library/Application\ Support/Adobe/Adobe\ Desktop\ Common/RemoteComponents/UPI/UnifiedPluginInstallerAgent/UnifiedPluginInstallerAgent.app`: `./UnifiedPluginInstallerAgent --install VFR-Fixer-0.71-mac.zxp`
+  - Windows, in `C:\Program Files\Common Files\Adobe\Adobe Desktop Common\RemoteComponents\UPI\UnifiedPluginInstallerAgent`: `UnifiedPluginInstallerAgent.exe /install "VFR-Fixer-0.71-win.zxp"`. `UnifiedPluginInstallerAgent.exe /list all` then lists it as enabled.
 
 Then restart Premiere Pro and choose Window, Extensions, VFR Fixer.
 
@@ -46,6 +46,10 @@ The package is signed with a self-signed certificate, so an installer may warn t
 
 Versions before 0.70 named these files `VFR Scanner ...`. The panel still reads them. A project that already has a `VFR Scanner relinks.json` record keeps using it, so it never gets a second one.
 
+## Update check
+
+Once a day, when the panel opens, it asks GitHub for the latest VFR Fixer release (`https://api.github.com/repos/Greenysmac/vfr-fixer/releases/latest`). When that release is newer, the header shows "Update" with its version, which opens the release page in the browser. The panel sends nothing else, and downloads and installs nothing. Settings can turn it off: "Check GitHub for a new version once a day".
+
 ## Formats
 
 The Fix step offers two qualities: Small files (HEVC) and Editing files (ProRes 422). Each one shows an estimated size for the files just scanned and how the files will play back on this computer. HEVC is recommended. The pick is kept for next time.
@@ -53,6 +57,8 @@ The Fix step offers two qualities: Small files (HEVC) and Editing files (ProRes 
 HEVC files are much smaller than ProRes and still look like the original. A 10-bit file stays 10-bit. HEVC is made by the computer's own hardware encoder where it can keep the file: Apple VideoToolbox on the Mac, and Nvidia or Intel Quick Sync graphics on Windows. Where it can't, or the computer has none, the included FFmpeg makes it with x265 in software, which is slower.
 
 Under HEVC, "Smaller, slower" sits beside the default "Fast" when the computer has a hardware HEVC encoder and x265 would make smaller files of the files in the run. It makes every HEVC file with x265, which takes several times as long. The pick is kept for next time.
+
+Each new file is named after the original with `CFR` and its frame rate, such as `IMG_3113 CFR 24.mov`. An HEVC file keeps the original's container: a .mov stays a .mov, an .mp4 stays an .mp4 and an .m4v stays an .m4v. Any other container (AVI, MPEG-TS and the rest) makes a .mov. ProRes files are always .mov. Sound goes in as it is where the container holds it and Premiere plays it; otherwise it becomes 24-bit PCM. Opus or FLAC sound in an .mp4 becomes PCM, for example, since Premiere plays those silent. Premiere 2027 does not import .mkv files, so the panel never sees one.
 
 ProRes 422 works on every computer. It keeps 10-bit 4:2:2 and the files are large. A Mac with a hardware ProRes encoder uses it. Other computers make ProRes in software, which is slower.
 
@@ -90,7 +96,7 @@ The complete corresponding source is attached to each release as `ffmpeg-corresp
 ## Not yet
 
 - A signing certificate from a certificate authority, so installers do not warn about the publisher.
-- A quality check of each file. The quality value is fixed per encoder for now.
+- A quality check of each file. For now the quality setting depends on the kind of file.
 
 ## Building from source
 

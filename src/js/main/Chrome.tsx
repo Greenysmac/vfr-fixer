@@ -3,8 +3,9 @@
  * the footer, the three steps, the frame-timing strip, and the action bar pinned to the bottom while the main button
  * is scrolled away. Plus the two hooks the panel needs once: the width class and Premiere's panel color.
  */
-import React, { useEffect, useRef, useState } from "react";
+import React, { createContext, useContext, useEffect, useRef, useState } from "react";
 import { openLink, SITE_URL } from "./About";
+import { chipTitle } from "./update-check";
 import { ISSUES_URL, REPO_URL } from "./first-run";
 import { TIP_URL, TIP_LINES } from "./tip";
 import { stripTicks, widthClass, panelWidth, groundFromSkin, fontsFromSkin } from "./screens";
@@ -51,8 +52,21 @@ export function IconChevron() {
 }
 
 /**
+ * The update chip's release, or null for no chip. Flow provides it, already null while anything runs, during the
+ * test, when the check is off or when nothing newer is out (update-check.ts), so every screen's header shows it.
+ */
+export const UpdateChipContext = createContext<{ version: string; url: string } | null>(null);
+
+/** "Update 0.72": opens that release's page on GitHub in the browser. Left of How it works. */
+export function UpdateChip({ version, url }: { version: string; url: string }) {
+  const t = chipTitle(version);
+  return <button type="button" className="update-chip" title={t} aria-label={t} onClick={() => openLink(url)}>Update {version}</button>;
+}
+
+/**
  * The header. `title` replaces the name with Back and a screen's own name (Settings, How it works). `noName` leaves the
- * name out (the first screen has the big title under it). `lit` marks the icon of the screen shown.
+ * name out (the first screen has the big title under it). `lit` marks the icon of the screen shown. The update chip, when
+ * there is one (UpdateChipContext), sits left of the icons.
  */
 export function Header({ noName, title, onBack, onHelp, onSettings, lit, locked }: {
   noName?: boolean;
@@ -64,6 +78,7 @@ export function Header({ noName, title, onBack, onHelp, onSettings, lit, locked 
   /** Something runs: neither icon opens another screen. */
   locked?: boolean;
 }) {
+  const update = useContext(UpdateChipContext);
   return (
     <header className="head">
       {title ? (
@@ -73,6 +88,7 @@ export function Header({ noName, title, onBack, onHelp, onSettings, lit, locked 
         </>
       ) : !noName ? <span className="name">VFR Fixer</span> : null}
       <span className="icons">
+        {update && !locked ? <UpdateChip version={update.version} url={update.url} /> : null}
         {onHelp !== undefined || lit === "help" ? (
           <button type="button" className={`icon-btn${lit === "help" ? " lit" : ""}`} aria-label="How it works" title="How it works" aria-pressed={lit === "help" || undefined} disabled={locked || !onHelp} onClick={onHelp}><IconHelp /></button>
         ) : null}
@@ -97,7 +113,7 @@ export function Footer({ big, tipUrl = TIP_URL }: { big?: boolean; tipUrl?: stri
       ) : (
         <button type="button" className="lnk" onClick={() => openLink(ISSUES_URL)}>Report a problem</button>
       )}
-      {tipUrl && <>{" "}<button type="button" className="lnk" onClick={() => openLink(tipUrl)}>{TIP_LINES.footer}</button></>}
+      {tipUrl && <><span className="foot-sep" aria-hidden="true">{" · "}</span><button type="button" className="lnk" onClick={() => openLink(tipUrl)}>{TIP_LINES.footer}</button></>}
     </footer>
   );
 }

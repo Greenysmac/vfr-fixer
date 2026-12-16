@@ -51,7 +51,7 @@ describe("12-bit sources", () => {
     expect(lossLine("12bit422", "10bit422")).toBe("12-bit 4:2:2 becomes 10-bit 4:2:2");
     expect(lossLine("12bit420", outputFormat("prores", "12bit420", M1_MAX))).toBe("12-bit 4:2:0 becomes 10-bit 4:2:2");
     expect(lossLine("12bit422", outputFormat("prores", "12bit422", M1_MAX))).toBe("12-bit 4:2:2 becomes 10-bit 4:2:2");
-    const a = ffmpegArgs({ source: "/in/a.mov", output: "/out/a.mov", rate: { ...rateByLabel("24")!, from: "average" }, codec: "hevc", format: "10bit422", details: twelve, hardwareEncoder: "hevc_videotoolbox" }).join(" ");
+    const a = ffmpegArgs({ source: "/in/a.mov", output: "/out/a.mov", rate: { ...rateByLabel("24")!, from: "average" }, container: "mov" as const, codec: "hevc", format: "10bit422", details: twelve, hardwareEncoder: "hevc_videotoolbox" }).join(" ");
     expect(a).toContain("-pix_fmt p210le");
     expect(a).not.toMatch(/12le/);
   });
@@ -80,7 +80,7 @@ describe("sources above 12 bit", () => {
 describe("the FFmpeg command", () => {
   const job = (over = {}) => ({
     source: "/in/IMG_2079.MOV", output: "/out/IMG_2079 CFR 24.mov", rate: { ...rateByLabel("24")!, from: "average" as const },
-    codec: "hevc" as const, format: "10bit420" as const, details: d(), hardwareEncoder: "hevc_videotoolbox", ...over,
+    container: "mov" as const, codec: "hevc" as const, format: "10bit420" as const, details: d(), hardwareEncoder: "hevc_videotoolbox", ...over,
   });
   it("maps the first real video stream (0:V:0 leaves out attached pictures)", () => {
     const a = ffmpegArgs(job());
@@ -90,7 +90,7 @@ describe("the FFmpeg command", () => {
   it("hardware HEVC 10-bit, HLG tags, constant rate, audio copied, never overwrites", () => {
     const a = ffmpegArgs(job());
     // A 4K 10-bit file: q 41 (QUALITY, class "4K 10-bit").
-    expect(a.join(" ")).toContain("-c:v hevc_videotoolbox -allow_sw 0 -q:v 41 -g 24 -profile:v main10 -tag:v hvc1 -pix_fmt p010le");
+    expect(a.join(" ")).toContain("-c:v hevc_videotoolbox -allow_sw 0 -q:v 41 -g 24 -bf 0 -profile:v main10 -tag:v hvc1 -pix_fmt p010le");
     expect(a.join(" ")).toContain("-color_primaries bt2020 -color_trc arib-std-b67 -colorspace bt2020nc");
     expect(a.join(" ")).toContain("-fps_mode cfr -r 24");
     expect(a).toContain("-n");
@@ -129,7 +129,7 @@ describe("the conform never converts color (setparams)", () => {
   const bt709 = { primaries: "BT.709", transfer: "BT.709", matrix: "BT.709" };
   const job = (over = {}, details: Partial<MediaDetails> = {}) => ({
     source: "/in/a.mxf", output: "/out/a CFR 50.mov", rate: { ...rateByLabel("50")!, from: "average" as const },
-    codec: "hevc" as const, format: "10bit422" as const, details: d(details), hardwareEncoder: "hevc_videotoolbox", ...over,
+    container: "mov" as const, codec: "hevc" as const, format: "10bit422" as const, details: d(details), hardwareEncoder: "hevc_videotoolbox", ...over,
   });
   it("labels the frames with MediaInfo's BT.709 values, with and without range", () => {
     expect(colorFilter(d(bt709))).toEqual(["-vf", "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709"]);
@@ -180,12 +180,12 @@ describe("the conform never converts color (setparams)", () => {
 describe("the audio in the FFmpeg command", () => {
   const job = (audioCodecs?: string[] | null) => ({
     source: "/in/a.webm", output: "/out/a CFR 30.mov", rate: { ...rateByLabel("30")!, from: "average" as const },
-    codec: "hevc" as const, format: "8bit420" as const, audioCodecs, hardwareEncoder: "hevc_videotoolbox",
+    container: "mov" as const, codec: "hevc" as const, format: "8bit420" as const, audioCodecs, hardwareEncoder: "hevc_videotoolbox",
   });
   const audioPart = (a: string[]) => a.slice(a.indexOf("-map"), a.indexOf("-map") + 4).concat(a.filter((_, i) => a[i - 1] === "-c:a"));
   it("copies when every stream is aac, alac or a listed pcm", () => {
     for (const c of ["aac", "alac", "pcm_s16le", "pcm_s24le", "pcm_s32le", "pcm_f32le", "pcm_s16be", "pcm_s24be"]) {
-      expect(canCopyAudio([c, "aac"])).toBe(true);
+      expect(canCopyAudio([c, "aac"], "mov")).toBe(true);
       expect(ffmpegArgs(job([c, "aac"])).join(" ")).toContain("-c:a copy");
     }
   });
@@ -201,20 +201,21 @@ describe("the audio in the FFmpeg command", () => {
   it("copies when the probe said nothing, as before", () => {
     expect(ffmpegArgs(job(undefined)).join(" ")).toContain("-c:a copy");
     expect(ffmpegArgs(job(null)).join(" ")).toContain("-c:a copy");
-    expect(canCopyAudio(undefined)).toBe(true);
+    expect(canCopyAudio(undefined, "mov")).toBe(true);
   });
   it("copies when the file has no audio streams", () => {
-    expect(canCopyAudio([])).toBe(true);
+    expect(canCopyAudio([], "mov")).toBe(true);
   });
 });
 
 describe("Apple spatial audio and sound FFmpeg can't convert", () => {
+  const MOV = { ext: ".mov" as const, muxer: "mov" as const };
   const job = (audioCodecs: string[]) => ({
     source: "/in/a.mov", output: "/out/a CFR 30.mov", rate: { ...rateByLabel("30")!, from: "average" as const },
-    codec: "prores" as const, format: "10bit422" as const, audioCodecs,
+    container: "mov" as const, codec: "prores" as const, format: "10bit422" as const, audioCodecs,
   });
   it("copies Apple's APAC (apple_apac) instead of decoding it", () => {
-    expect(canCopyAudio(["aac", "apple_apac"])).toBe(true);
+    expect(canCopyAudio(["aac", "apple_apac"], "mov")).toBe(true);
     expect(ffmpegArgs(job(["aac", "apple_apac"])).join(" ")).toContain("-c:a copy");
     expect(ffmpegArgs(job(["aac", "apple_apac"])).join(" ")).not.toContain("pcm_s24le");
   });
@@ -235,18 +236,18 @@ describe("Apple spatial audio and sound FFmpeg can't convert", () => {
   });
   it("names a sound that is neither copyable nor decodable", () => {
     const d = decodableAudio(text);
-    expect(audioProblem(["aac", "apple_apac"], d)).toBeNull(); // copyable
-    expect(audioProblem(["aac", "opus"], d)).toBeNull(); // decodable
-    expect(audioProblem(["opus", "weird_codec"], d)).toMatch(/weird_codec.*left alone/);
-    expect(audioProblem(["weird_codec"], null)).toBeNull(); // unknown: as before
-    expect(audioProblem(null, d)).toBeNull();
+    expect(audioProblem(["aac", "apple_apac"], d, MOV)).toBeNull(); // copyable
+    expect(audioProblem(["aac", "opus"], d, MOV)).toBeNull(); // decodable
+    expect(audioProblem(["opus", "weird_codec"], d, MOV)).toMatch(/weird_codec.*left alone/);
+    expect(audioProblem(["weird_codec"], null, MOV)).toBeNull(); // unknown: as before
+    expect(audioProblem(null, d, MOV)).toBeNull();
   });
 });
 
 describe("quality, one value per hardware encoder (H3)", () => {
   const job = (hardwareEncoder: string, codec: "hevc" = "hevc") => ({
     source: "/in/a.mov", output: "/out/a.mov", rate: { ...rateByLabel("29.97")!, from: "original" as const },
-    codec, format: "8bit420" as const, hardwareEncoder,
+    container: "mov" as const, codec, format: "8bit420" as const, hardwareEncoder,
   });
   it("puts each encoder's value for the file's class in its own units (no details: up to 1080p)", () => {
     expect(ffmpegArgs(job("hevc_videotoolbox")).join(" ")).toContain("-c:v hevc_videotoolbox -allow_sw 0 -q:v 60 ");
@@ -301,7 +302,7 @@ describe("quality, one value per hardware encoder (H3)", () => {
 
 describe("Quick Sync 4:2:2", () => {
   const job = (hardwareEncoder: string, format: "8bit420" | "10bit420" | "10bit422") => ({
-    source: "/in/a.mov", output: "/out/a.mov", rate: { ...rateByLabel("25")!, from: "original" as const }, codec: "hevc" as const, format, hardwareEncoder,
+    source: "/in/a.mov", output: "/out/a.mov", rate: { ...rateByLabel("25")!, from: "original" as const }, container: "mov" as const, codec: "hevc" as const, format, hardwareEncoder,
   });
   it("asks hevc_qsv for y210le with the rext profile, since FFmpeg swaps p210le for it silently", () => {
     const a = videoArgs(job("hevc_qsv", "10bit422")).join(" ");
@@ -345,7 +346,7 @@ describe("the probe's read-back: a format an encoder only pretends to take doesn
 
 describe("a keyframe every second (H2)", () => {
   const job = (label: string, hardwareEncoder: string, codec: "hevc" | "prores") => ({
-    source: "/in/a.mov", output: "/out/a.mov", rate: { ...rateByLabel(label)!, from: "original" as const }, codec, format: "8bit420" as const, hardwareEncoder,
+    source: "/in/a.mov", output: "/out/a.mov", rate: { ...rateByLabel(label)!, from: "original" as const }, container: "mov" as const, codec, format: "8bit420" as const, hardwareEncoder,
   });
   it("is a GOP of the target rate, rounded", () => {
     expect(gopSize({ ...rateByLabel("23.976")!, from: "original" })).toBe(24);
@@ -390,5 +391,30 @@ describe("what this machine can make", () => {
     expect(keepsMore("10bit422", "10bit420")).toBe(true);
     expect(keepsMore("10bit422", "10bit422")).toBe(false);
     expect(keepsMore("10bit420", "8bit422")).toBe(false);
+  });
+});
+
+describe("closed GOP for the hardware HEVC encoders", () => {
+  const job = (hardwareEncoder: string, codec: "hevc" | "prores" = "hevc") => ({
+    source: "/in/a.mov", output: "/out/a.mov", rate: { ...rateByLabel("24")!, from: "original" as const }, container: "mov" as const, codec, format: "8bit420" as const, hardwareEncoder,
+  });
+  const after = (enc: string, next: string[]) => {
+    const a = videoArgs(job(enc));
+    const g = a.indexOf("-g");
+    expect(a[g + 1]).toBe("24");
+    expect(a.slice(g + 2, g + 2 + next.length)).toEqual(next);
+  };
+  it("VideoToolbox: no B-frames, right after -g", () => after("hevc_videotoolbox", ["-bf", "0"]));
+  it("NVENC: forced IDR, no scenecut, strict GOP", () => after("hevc_nvenc", ["-forced-idr", "1", "-no-scenecut", "1", "-strict_gop", "1"]));
+  it("QSV: +cgop and idr_interval 0, never 1", () => {
+    after("hevc_qsv", ["-flags", "+cgop", "-idr_interval", "0"]);
+    expect(videoArgs(job("hevc_qsv")).join(" ")).not.toContain("-idr_interval 1");
+  });
+  it("AMF: one GOP per IDR, IDR headers", () => after("hevc_amf", ["-gops_per_idr", "1", "-header_insertion_mode", "idr"]));
+  it("ProRes and libx265 are untouched", () => {
+    expect(videoArgs(job("prores_videotoolbox", "prores")).join(" ")).not.toMatch(/-bf|-forced-idr|cgop|gops_per_idr/);
+    const sw = videoArgs({ ...job("x"), hardwareEncoder: undefined }).join(" ");
+    expect(sw).toContain("open-gop=0");
+    expect(sw).not.toMatch(/-bf |cgop|forced-idr/);
   });
 });

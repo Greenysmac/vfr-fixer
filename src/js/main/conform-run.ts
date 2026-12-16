@@ -26,6 +26,7 @@ import { addRun, recordPath, recordFiles, hasRecord, readRecordFiles, readRecord
 import type { RemovedTag, RecordRead } from "../../shared/conform/record";
 import { NO_CLIP_LINE } from "../../shared/conform/finished";
 import { privateName } from "../lib/ffmpeg";
+import { withSuffix, keepsIphoneMetadata } from "../../shared/conform/container";
 import type { PlaceResult } from "../lib/place";
 
 /**
@@ -151,11 +152,12 @@ export interface RunOutcome {
 }
 
 /** A free name for the intermediate file of the metadata path, numbered like the outputs (" (2)", " (3)"). */
-function intermediateName(output: string, exists: (p: string) => boolean): string {
-  let name = output.replace(/\.mov$/i, " encoding.mov");
+export function intermediateName(output: string, exists: (p: string) => boolean): string {
+  // " encoding" goes before the copy's own extension (.mov, .mp4, .m4v or .mkv), so the name never equals the output.
+  let name = withSuffix(output, " encoding", ".mov");
   let n = 2;
   while (exists(name)) {
-    name = output.replace(/\.mov$/i, ` encoding (${n}).mov`);
+    name = withSuffix(output, ` encoding (${n})`, ".mov");
     n++;
   }
   return name;
@@ -266,7 +268,8 @@ export async function runConformJob(input: RunInput, deps: RunDeps, onStatus: (s
       continue;
     }
     startStamps[i] = typeof refreshed === "string" ? refreshed : nowStamp;
-    const withMeta = !!deps.addMetadata && !!plan.details && plan.details.timedMetadataTracks > 0;
+    // vfr-addmeta writes a QuickTime file, so the iPhone metadata tracks go back only into a .mov copy (keepsIphoneMetadata).
+    const withMeta = !!deps.addMetadata && keepsIphoneMetadata(plan) && !!plan.details && plan.details.timedMetadataTracks > 0;
     const encoded = withMeta ? intermediateName(plan.output, deps.exists) : plan.output;
     set(i, { state: "converting", fraction: 0, detail: "" });
     // A row's percent only goes up.

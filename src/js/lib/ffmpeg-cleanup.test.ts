@@ -33,7 +33,7 @@ function fakeReq(script: (outFile: string, child: any) => void, fsOverride?: any
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "vfr-cleanup-"));
 afterEach(() => { for (const f of fs.readdirSync(dir)) fs.unlinkSync(path.join(dir, f)); });
-const job = (output: string) => ({ source: "/in/a.mp4", output, rate: { ...rateByLabel("30")!, from: "average" as const }, codec: "prores" as const, format: "10bit422" as const });
+const job = (output: string) => ({ source: "/in/a.mp4", output, rate: { ...rateByLabel("30")!, from: "average" as const }, container: "mov" as const, codec: "prores" as const, format: "10bit422" as const });
 
 describe("a failed encode cleans up only its own file", () => {
   it("leaves a file another writer made at the output path during a failed run", async () => {

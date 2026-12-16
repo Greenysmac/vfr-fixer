@@ -21,6 +21,8 @@ import {
 } from "./encode";
 import { normalizePath, isWindowsPath } from "./results";
 import { basename, stripExt, join, commonDir, relativeDir, dirname, sepOf, uncRoot } from "./paths";
+import { outputContainer, withSuffix } from "./container";
+import type { OutputContainer } from "./container";
 
 /** How each clip is used in the project's sequences, from ExtendScript. */
 export interface ClipUsage {
@@ -37,7 +39,7 @@ export interface ClipUsage {
  * Where the new media goes:
  * - "mirror", the default: one CFR folder next to the highest folder the
  *   sources share, with their subfolders mirrored inside it.
- *   "VFR files RR/a.mp4" goes to "VFR files RR CFR/a CFR 30.mov". When that
+ *   "VFR files RR/a.mp4" goes to "VFR files RR CFR/a CFR 30.mp4" (HEVC; ProRes makes a .mov). When that
  *   folder is a drive's top, /Users, a home folder or similar, nothing can be
  *   written beside it, so each file goes to the chosen folder if there is one,
  *   else a "CFR conform" folder next to it.
@@ -209,8 +211,9 @@ export function decisionFor(run: Codec, src: PictureFormat, d: MediaDetails | un
   return { reason, runCodec: run, runLoss, options, groupKey };
 }
 
-export function outputName(source: string, rate: TargetRate | null): string {
-  return `${stripExt(basename(source))} CFR ${rate ? rate.label : "?"}.mov`;
+/** The copy's file name: the source's name, " CFR" and the rate, in the copy's container (outputContainer: ProRes .mov, HEVC the source's). */
+export function outputName(source: string, rate: TargetRate | null, codec: Codec): string {
+  return `${stripExt(basename(source))} CFR ${rate ? rate.label : "?"}${outputContainer(source, codec).ext}`;
 }
 
 /**
@@ -268,8 +271,12 @@ export interface PlanInput {
   missing?: ReadonlySet<string>;
   /** Kinds of streams the conform drops, by source path (from the FFmpeg probe). */
   droppedStreams?: Readonly<Record<string, string[]>>;
-  /** Why a source's sound can't be carried (see audioProblem), by source path. Those files are left alone. */
-  audioProblems?: Readonly<Record<string, string | null>>;
+  /**
+   * Why a source's sound can't be carried (see audioProblem), by source path. Those files are left alone. The answer
+   * depends on the copy's container, which depends on the codec each file is made in, so it can be given as a function
+   * of the container (outputContainer(source, codec)); a plain line applies whatever the container.
+   */
+  audioProblems?: Readonly<Record<string, string | null | ((container: OutputContainer) => string | null)>>;
   /** Each source's video stream r_frame_rate from the FFmpeg probe, by source path; it decides the 50 fps class (fileClass). */
   streamRates?: Readonly<Record<string, number | null | undefined>>;
   /** Unticked rows' node IDs on files that are being fixed, by normalizePath (heldBackByPath). `results` holds only ticked rows. */
@@ -278,6 +285,12 @@ export interface PlanInput {
 
 /** Why a file is left alone when its clips are in sequences and "Also conform the files whose clips are already in sequences" is off. */
 export const IN_SEQUENCES_SKIP = "Its clips are already used in a sequence, and fixing those is turned off.";
+
+/** The audioProblems line for a source made in `codec`, in that copy's container; null when there is none. */
+function soundProblem(problems: PlanInput["audioProblems"], source: string, codec: Codec): string | null {
+  const p = problems ? problems[source] : null;
+  return typeof p === "function" ? p(outputContainer(source, codec)) : p || null;
+}
 
 export function buildPlan(input: PlanInput): FilePlan[] {
   const { results, usage, settings, probe } = input;
@@ -334,7 +347,7 @@ export function buildPlan(input: PlanInput): FilePlan[] {
     if (gone) skip = MISSING_LINE;
     else if (alpha) skip = "It has see-through areas (an alpha channel) the new file would lose, so it's left as it is.";
     else if (unchecked) skip = ALPHA_UNCHECKED_LINE;
-    else if (input.audioProblems && input.audioProblems[source]) skip = input.audioProblems[source];
+    else if (soundProblem(input.audioProblems, source, codec)) skip = soundProblem(input.audioProblems, source, codec);
     else if (choice === "skip") skip = CHOSE_SKIP;
     else if (inUse && !settings.includeInUse) skip = IN_SEQUENCES_SKIP;
     const dir = outDir(source);
@@ -352,7 +365,7 @@ export function buildPlan(input: PlanInput): FilePlan[] {
       speed,
       sourceFormat: src,
       format,
-      output: join(dir, outputName(source, rate)),
+      output: join(dir, outputName(source, rate, codec)),
       estimateBytes: estimateBytes(codec, d, rateNum, screen, probe, format, mode),
       decision,
       choice,
@@ -379,7 +392,7 @@ export function collisions(plans: FilePlan[]): Array<{ output: string; sources: 
     .map((g) => ({ output: g[0].output, sources: g.map((p) => p.source) }));
 }
 
-/** Give every output a free name: collisions and files already on disk get " (2)", " (3)". Never overwrites. */
+/** Give every output a free name: collisions and files already on disk get " (2)", " (3)" before the extension. Never overwrites. */
 export function uniqueOutputs(plans: FilePlan[], exists: (p: string) => boolean): FilePlan[] {
   const taken = new Set<string>();
   return plans.map((p) => {
@@ -387,7 +400,7 @@ export function uniqueOutputs(plans: FilePlan[], exists: (p: string) => boolean)
     let out = p.output;
     let n = 2;
     while (taken.has(out.toLowerCase()) || exists(out)) {
-      out = p.output.replace(/\.mov$/i, ` (${n}).mov`);
+      out = withSuffix(p.output, ` (${n})`);
       n++;
     }
     taken.add(out.toLowerCase());

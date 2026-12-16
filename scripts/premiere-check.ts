@@ -8,6 +8,7 @@
 import { createRequire } from "module";
 import { classifyMediaInfo, normalizeTracks, mediaDetails } from "../src/shared/utils";
 import { buildPlan, uniqueOutputs, ConformSettings } from "../src/shared/conform/plan";
+import { outputContainer } from "../src/shared/conform/container";
 import { buildWarnings, canStart, needByDrive } from "../src/shared/conform/warnings";
 import { projectMode } from "../src/shared/conform/project";
 import { findFfmpeg, probeHardware, runConform, freeBytes, findAddMeta, addMetadataTracks } from "../src/js/lib/ffmpeg";
@@ -131,7 +132,7 @@ if (action !== "run" || !canStart(warnings)) process.exit(0);
 const before = await evalES(DUMP(projectName));
 const tool = findAddMeta(req, path.resolve("src"));
 const out = await runConformJob({ plans, projectId: project.id, projectPath: project.path, mode }, {
-  encode: (plan, output, onF) => runConform(req, ffmpeg, { source: plan.source, output, rate: plan.rate!, codec: plan.codec, speed: plan.speed, format: plan.format, details: plan.details, hardwareEncoder: probe.hardware[plan.codec]?.encoder }, (pr) => onF(pr.outTimeSec)).done.then((r) => r.error),
+  encode: (plan, output, onF) => runConform(req, ffmpeg, { source: plan.source, output, rate: plan.rate!, codec: plan.codec, speed: plan.speed, format: plan.format, container: outputContainer(plan.source, plan.codec).muxer, details: plan.details, hardwareEncoder: probe.hardware[plan.codec]?.encoder }, (pr) => onF(pr.outTimeSec)).done.then((r) => r.error),
   readDetails: async (f) => (fs.existsSync(f) ? info(f).details : undefined),
   addMetadata: tool ? (e, s, f) => addMetadataTracks(req, tool, e, s, f) : null,
   exists: (f) => fs.existsSync(f),

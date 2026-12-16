@@ -61,7 +61,7 @@ describe.skipIf(!live)("software encoders with the GPL FFmpeg on a Mac", () => {
       expect(sd.frameRateMode).toBe("VFR");
       const out = path.join(tmp, `vfr-source ${c.codec} ${c.format} CFR 30.mov`);
       const rate = { ...rateByLabel("30")!, from: "maximum" as const };
-      const r = await runConform(req, GPL_FFMPEG, { source: src, output: out, rate, codec: c.codec, format: c.format, details: sd }, () => {}).done;
+      const r = await runConform(req, GPL_FFMPEG, { source: src, output: out, rate, container: "mov" as const, codec: c.codec, format: c.format, details: sd }, () => {}).done;
       expect(r.error).toBeNull();
       const od = details(out);
       expect(od.format).toBe(c.name);

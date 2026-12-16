@@ -1,6 +1,6 @@
 {
   "name": "vfr-fixer",
-  "version": "0.70.0",
+  "version": "0.71.0",
   "private": true,
   "license": "GPL-3.0-only",
   "description": "Premiere Pro CEP panel for finding VFR media using MediaInfo WASM.",

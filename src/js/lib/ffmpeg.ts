@@ -13,6 +13,7 @@ import { parseProgress, FfmpegProgress } from "../../shared/conform/progress";
 import { parseSourceProbe, SourceProbe } from "../../shared/conform/alpha";
 import { parseVersionOutput, FfmpegVersionInfo } from "../../shared/ffmpeg-notice";
 import { moveIntoPlace } from "./place";
+import { withSuffix } from "../../shared/conform/container";
 import { shownPath } from "../../shared/conform/results";
 
 export type NodeRequire = (m: string) => any;
@@ -246,10 +247,11 @@ export interface RunHandle {
 /**
  * A name in the output's folder that nothing else uses: FFmpeg writes there, and only that file is
  * ever deleted, so a failed or stopped run can't remove a file another writer (Media Encoder, a second
- * run) put at the output path meanwhile. Ends in .mov so FFmpeg still picks the QuickTime muxer.
+ * run) put at the output path meanwhile. It keeps the copy's own extension last (.mov, .mp4, .m4v or .mkv; .mov when
+ * the output has none of those); the muxer is passed with `-f` anyway (ffmpegArgs), so it never rests on the name.
  */
 export function privateName(output: string, tag: string): string {
-  return output.replace(/(\.mov)?$/i, ` .vfr-fixer-${tag}.partial.mov`);
+  return withSuffix(output, ` .vfr-fixer-${tag}.partial`, ".mov");
 }
 
 /**

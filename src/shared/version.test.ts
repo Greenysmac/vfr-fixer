@@ -25,10 +25,10 @@ describe("the shown version", () => {
     expect(shownVersion("0.70")).toBe("0.70");
     expect(shownVersion("0.6.10")).toBe("0.6.10");
   });
-  it("package.json is 0.70.0 (npm needs three parts) and the panel shows 0.70", () => {
-    expect(pkg.version).toBe("0.70.0");
-    expect(PANEL_VERSION).toBe("0.70.0");
-    expect(SHOWN_VERSION).toBe("0.70");
+  it("package.json is 0.71.0 (npm needs three parts) and the panel shows 0.71", () => {
+    expect(pkg.version).toBe("0.71.0");
+    expect(PANEL_VERSION).toBe("0.71.0");
+    expect(SHOWN_VERSION).toBe("0.71");
   });
 });
 
@@ -70,13 +70,13 @@ describe("the page and the host agree on the version either way it is written", 
 });
 
 describe("the CEP manifest and the release files use the shown version", () => {
-  it("cep.config.ts gives the manifest 0.70, which the CSXS schema allows", () => {
-    expect(cepConfig.version).toBe("0.70");
+  it("cep.config.ts gives the manifest 0.71, which the CSXS schema allows", () => {
+    expect(cepConfig.version).toBe("0.71");
     expect(cepConfig.version).toMatch(CSXS_VERSION);
   });
   it("the manifest the build writes passes the release check", () => {
     const xml: string = manifestTemplate({ ...cepConfig, panels: cepConfig.panels.map((p) => ({ ...p, id: `${cepConfig.id}.${p.name}` })) } as any);
-    expect(xml).toContain('ExtensionBundleVersion="0.70"');
+    expect(xml).toContain('ExtensionBundleVersion="0.71"');
     expect(manifestVersionProblems(xml, pkg.version)).toEqual([]);
   });
   it("the release check names a manifest with another version", () => {

@@ -160,7 +160,7 @@ describe("the step flow, drawn", () => {
   });
   it("Done: step 3 current, the finished card and the list", () => {
     const report = buildRunReport({
-      panelVersion: "0.70.0", projectPath: "/p/Test.prproj", mode: "duplicate",
+      panelVersion: "0.71.0", projectPath: "/p/Test.prproj", mode: "duplicate",
       outcome: { statuses: [row("a"), row("b")].map((r) => ({ source: r.path!, name: r.name, state: "relinked", detail: "", fraction: 1 } as any)), relinkedProjectPath: "/p/Test_linked to CFR media.prproj", backup: null },
       plans: [row("a"), row("b")].map((r) => ({ source: r.path!, name: r.name, clipIds: [r.id], estimateBytes: 1e8, skip: null, output: r.path + ".cfr.mov" } as any)),
       rows: [row("a"), row("b")].map((r) => ({ id: r.id, name: r.name, path: r.path!, selected: true })),
@@ -273,7 +273,7 @@ describe("Done after a run with a failure", () => {
     { source: rows[1].path, name: rows[1].name, state: "failed", detail: "FFmpeg stopped", fraction: 1 },
   ];
   const report = buildRunReport({
-    panelVersion: "0.70.0", projectPath: "/p/Test.prproj", mode: "duplicate",
+    panelVersion: "0.71.0", projectPath: "/p/Test.prproj", mode: "duplicate",
     outcome: { statuses, relinkedProjectPath: "/p/Test_linked to CFR media.prproj", backup: null },
     plans: rows.map((r) => ({ source: r.path!, name: r.name, clipIds: [r.id], estimateBytes: 1e8, skip: null, output: r.path + ".cfr.mov" } as any)),
     rows: rows.map((r) => ({ id: r.id, name: r.name, path: r.path!, selected: true })),
@@ -304,7 +304,7 @@ describe("Done after a run whose only file is gone", () => {
   const rows = [row("a")];
   const statuses: any[] = [{ source: rows[0].path, name: rows[0].name, state: "skipped", detail: "The original file wasn't found.", fraction: 0 }];
   const report = buildRunReport({
-    panelVersion: "0.70.0", projectPath: "/p/Test.prproj", mode: "duplicate",
+    panelVersion: "0.71.0", projectPath: "/p/Test.prproj", mode: "duplicate",
     outcome: { statuses, relinkedProjectPath: null, backup: null },
     plans: rows.map((r) => ({ source: r.path!, name: r.name, clipIds: [r.id], estimateBytes: 1e8, skip: "The original file wasn't found.", output: r.path + ".cfr.mov" } as any)),
     rows: rows.map((r) => ({ id: r.id, name: r.name, path: r.path!, selected: true })),
@@ -327,7 +327,7 @@ describe("Done after a run whose only file is gone", () => {
 describe("Done's quiet and plain states", () => {
   const rowsA = [row("a"), row("b")];
   const report = buildRunReport({
-    panelVersion: "0.70.0", projectPath: "/p/Test.prproj", mode: "duplicate",
+    panelVersion: "0.71.0", projectPath: "/p/Test.prproj", mode: "duplicate",
     outcome: { statuses: rowsA.map((r) => ({ source: r.path!, name: r.name, state: "relinked", detail: "", fraction: 1, relinkedIds: [r.id] } as any)), relinkedProjectPath: "/p/Test_linked to CFR media.prproj", backup: null },
     plans: rowsA.map((r) => ({ source: r.path!, name: r.name, clipIds: [r.id], estimateBytes: 1e8, skip: null, output: r.path + ".cfr.mov" } as any)),
     rows: rowsA.map((r) => ({ id: r.id, name: r.name, path: r.path!, selected: true })),
@@ -504,7 +504,7 @@ describe("a clip an earlier run fixed, on the next run's Done", () => {
   const keys = new Set([finishedKey("0", "/m/a.mov")]);
   const statuses: any[] = [{ source: "/m/b.mov", name: "b.mov", state: "relinked", detail: "1 clip relinked.", fraction: 1, relinkedIds: ["b"] }];
   const report = buildRunReport({
-    panelVersion: "0.70.0", projectPath: "/p/Test.prproj", mode: "in-place",
+    panelVersion: "0.71.0", projectPath: "/p/Test.prproj", mode: "in-place",
     outcome: { statuses, relinkedProjectPath: "/p/Test.prproj", backup: "/p/Test_link to original VFR.prproj" },
     plans: [{ source: "/m/b.mov", name: "b.mov", clipIds: ["b"], estimateBytes: 1e8, skip: null, output: "/m/b CFR.mov" } as any],
     rows: [{ id: "b", name: "b.mov", path: "/m/b.mov", selected: true }],

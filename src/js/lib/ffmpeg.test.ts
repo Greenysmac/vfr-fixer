@@ -45,13 +45,13 @@ describe.skipIf(!live)("FFmpeg on a Mac", () => {
     const rate = { ...rateByLabel("30")!, from: "maximum" as const };
     const sd = details(src);
     let last = 0;
-    const h = runConform(req, ffmpeg!, { source: src, output: out, rate, codec: "prores", format: "10bit422", details: sd, hardwareEncoder: "prores_videotoolbox" }, (p) => (last = p.outTimeSec));
+    const h = runConform(req, ffmpeg!, { source: src, output: out, rate, container: "mov" as const, codec: "prores", format: "10bit422", details: sd, hardwareEncoder: "prores_videotoolbox" }, (p) => (last = p.outTimeSec));
     const r = await h.done;
     expect(r.error).toBeNull();
     expect(last).toBeGreaterThan(5);
     expect(verifyOutput({ source: sd, output: details(out), rate, format: "10bit422" })).toEqual([]);
     // Never overwrites: a second run refuses and leaves the file.
-    const again = await runConform(req, ffmpeg!, { source: src, output: out, rate, codec: "prores", format: "10bit422", details: sd }, () => {}).done;
+    const again = await runConform(req, ffmpeg!, { source: src, output: out, rate, container: "mov" as const, codec: "prores", format: "10bit422", details: sd }, () => {}).done;
     expect(again.ok).toBe(false);
     expect(fs.existsSync(out)).toBe(true);
   }, 120000);
@@ -69,7 +69,7 @@ describe.skipIf(!live)("FFmpeg on a Mac", () => {
     for (const f of [enc, fin]) try { fs.unlinkSync(f); } catch (_) {}
     const sd = details(src);
     const rate = { ...rateByLabel("24")!, from: "average" as const };
-    const r = await runConform(req, ffmpeg!, { source: src, output: enc, rate, codec: "hevc", format: "10bit420", details: sd, hardwareEncoder: "hevc_videotoolbox" }, () => {}).done;
+    const r = await runConform(req, ffmpeg!, { source: src, output: enc, rate, container: "mov" as const, codec: "hevc", format: "10bit420", details: sd, hardwareEncoder: "hevc_videotoolbox" }, () => {}).done;
     expect(r.error).toBeNull();
     expect(await addMetadataTracks(req, tool, enc, src, fin)).toBeNull();
     const od = details(fin);

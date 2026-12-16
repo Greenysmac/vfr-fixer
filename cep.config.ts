@@ -3,8 +3,8 @@ import { version } from "./package.json";
 import { shownVersion } from "./src/shared/version.mjs";
 
 const config: CEP_Config = {
-  // The manifest's bundle and extension versions are the shown form (0.70): the CSXS schema allows one to three
-  // numeric parts and compares them part by part, so 0.70 is newer than 0.7.0 and 0.6.0.
+  // The manifest's bundle and extension versions are the shown form (0.71): the CSXS schema allows one to three
+  // numeric parts and compares them part by part, so 0.71 is newer than 0.7.0 and 0.6.0.
   version: shownVersion(version),
   id: "com.premiere-vfr-scanner.cep",
   displayName: "VFR Fixer",

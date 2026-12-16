@@ -1,7 +1,8 @@
 /**
  * Settings, from the gear: this computer's test with Test again,
  * the starting choices for Fix read back with Change (which opens that one choice in place, in Fix's words), Marking
- * clips, Notes before fixing, Reset to recommended (asked in place; the test result stays), and the panel's version.
+ * clips, Notes before fixing, Reset to recommended (asked in place; the test result stays), and the panel's version
+ * with the update check's line and its checkbox.
  * Every change is saved at once; Back leaves.
  */
 import React from "react";
@@ -16,6 +17,9 @@ import { Tiles } from "./FirstRun";
 import { Header, Footer } from "./Chrome";
 import { noBreakBits as nb } from "./NoBreak";
 import { shownPath } from "../../shared/conform/results";
+import { openLink } from "./About";
+import { UPDATE_CHECK_LABEL } from "./update-check";
+import type { UpdateLine } from "./update-check";
 
 export interface SettingsTestView {
   /** "Tested Tue 12/15 at 2:31 pm. Lit up means it plays in real time here.", or "Not tested yet." */
@@ -70,7 +74,7 @@ function Radios({ id, label, items, onPick }: {
   );
 }
 
-export default function SettingsScreen({ settings, test, version, onBack, onHelp, onTest, onWhyTest, whyLabel, onChooseFolder, onChange, headingRef, conformedCopy, projectName, projectPath, locked, initialOpen }: {
+export default function SettingsScreen({ settings, test, version, onBack, onHelp, onTest, onWhyTest, whyLabel, onChooseFolder, onChange, headingRef, conformedCopy, projectName, projectPath, locked, initialOpen, updateLine }: {
   settings: PanelSettings;
   test: SettingsTestView;
   version: string;
@@ -89,6 +93,8 @@ export default function SettingsScreen({ settings, test, version, onBack, onHelp
   locked?: boolean;
   /** The gallery's drawn states: one choice open, or the reset asked. */
   initialOpen?: Which | "reset" | null;
+  /** The update check's line under the version (update-check.ts); none when not given. */
+  updateLine?: UpdateLine | null;
 }) {
   const [open, setOpen] = React.useState<Which | null>(initialOpen && initialOpen !== "reset" ? initialOpen : null);
   const [asking, setAsking] = React.useState(initialOpen === "reset");
@@ -212,6 +218,16 @@ export default function SettingsScreen({ settings, test, version, onBack, onHelp
         <p><button type="button" className="lnk" onClick={() => setAsking(true)}>Reset to recommended</button></p>
       )}
       <p className="version">VFR Fixer {version}</p>
+      {updateLine && (
+        <p className="update-line">
+          {updateLine.text}
+          {updateLine.link && <>{" "}<button type="button" className="lnk" onClick={() => openLink(updateLine.link!.url)}>{updateLine.link.label}</button></>}
+        </p>
+      )}
+      <label className="check-row update-check">
+        <input type="checkbox" checked={s.updateCheck !== false} onChange={(e) => save({ updateCheck: e.target.checked })} />
+        {UPDATE_CHECK_LABEL}
+      </label>
       {/* Which FFmpeg and its license: reference, so it sits under the version, off the main path. */}
       {test.ffmpegLine && <p className="note version-note">{test.ffmpegLine}</p>}
       <Footer big />

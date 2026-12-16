@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { buildPlan, collisions, uniqueOutputs, isScreenRecording, estimateBytes, outputRoots, outputDirs, isUnwritableRoot, mirrorRoot, choiceKey, pruneChoices, ConformSettings, needsChoice, missingSources, MISSING_LINE } from "./plan";
 import type { ProbeResult, PictureFormat } from "./encode";
 import { ffmpegArgs, encoderFor } from "./encode";
+import { outputContainer } from "./container";
 import { M1_MAX, M1_MAX_PLAYBACK } from "./fixtures";
 import { commonDir, relativeDir, onSystemDrive, join } from "./paths";
 import { duplicatePath, backupPath, projectMode, isConformedCopy, hasCopyName } from "./project";
@@ -827,7 +828,7 @@ describe("10-bit files: always HEVC at their depth, never asked about", () => {
           for (const p of ps) {
             if ((p.details!.bitDepth || 8) >= 10) expect(p.format).not.toMatch(/^8bit/);
             const enc = encoderFor(p.codec, p.format as PictureFormat, p.details, probe);
-            const args = ffmpegArgs({ source: p.source, output: p.output, rate, codec: p.codec, format: p.format, details: p.details, hardwareEncoder: p.speed === "hardware" ? enc.encoder : undefined }).join(" ");
+            const args = ffmpegArgs({ source: p.source, output: p.output, rate, codec: p.codec, container: outputContainer(p.source, p.codec).muxer, format: p.format, details: p.details, hardwareEncoder: p.speed === "hardware" ? enc.encoder : undefined }).join(" ");
             seen++;
             expect(args).not.toMatch(/libx264|h264_/);
           }

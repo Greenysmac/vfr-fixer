@@ -9,6 +9,8 @@ import React, { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import type { ProjectInfo, ScanResult, UndoBatch } from "../../shared/types";
 import type { BridgeApi, UsageReport } from "../lib/bridge-api";
 import type { MediaInfoEngine } from "../lib/mediainfo-engine";
+import { outputContainer } from "../../shared/conform/container";
+import type { OutputContainer } from "../../shared/conform/container";
 import { buildPlan, collisions, uniqueOutputs, choiceKey, pruneChoices, outputRoots, ConformSettings, IN_SEQUENCES_SKIP, plansByCodec, hevcWays, missingSources } from "../../shared/conform/plan";
 import type { FilePlan, FileChoice, Layout } from "../../shared/conform/plan";
 import { normalizePath } from "../../shared/conform/results";
@@ -318,8 +320,9 @@ export default function ConformPanel({ results, projects, bridge, engine, isCepM
   const droppedStreams = useMemo(() => Object.fromEntries(Object.keys(probeByPath).map((k) => [k, probeByPath[k].dropped || []])), [probeByPath]);
   // Each source's stream frame rate (r_frame_rate), for the class of file its quality value and size figure come from.
   const streamRates = useMemo(() => Object.fromEntries(Object.keys(probeByPath).map((k) => [k, probeByPath[k].streamRate])), [probeByPath]);
-  // Files whose sound can neither go into a .mov as it is nor be converted by this FFmpeg: left alone before any encoding.
-  const audioProblems = useMemo(() => Object.fromEntries(Object.keys(probeByPath).map((k) => [k, audioProblem(probeByPath[k].audioCodecs, decoders)])), [probeByPath, decoders]);
+  // Files whose sound can neither go into the copy's container as it is nor be converted by this FFmpeg: left alone before
+  // any encoding. The container follows the codec each file is made in, so the plan asks with it (outputContainer).
+  const audioProblems = useMemo(() => Object.fromEntries(Object.keys(probeByPath).map((k) => [k, (c: OutputContainer) => audioProblem(probeByPath[k].audioCodecs, decoders, c)])), [probeByPath, decoders]);
 
   const homeDir = useMemo(() => { try { return req ? String(req("os").homedir()) : undefined; } catch { return undefined; } }, [req]);
   // The codec of this run: picked here (and kept as the setting), else the remembered pick or the recommended one.
@@ -442,7 +445,7 @@ export default function ConformPanel({ results, projects, bridge, engine, isCepM
     const good = r.probes.good;
     const alpha = new Set(Object.keys(good).filter((k) => good[k].alpha));
     const dropped = Object.fromEntries(Object.keys(good).map((k) => [k, good[k].dropped || []]));
-    const built = buildPlan({ results: r.rows, usage: usage ? usage.usage : [], settings, probe, chosenRates, chosenOutputs, stamps: r.stamps, alphaSources: alpha, alphaUnchecked: r.probes.failed, missing: missingSources(r.stamps, r.rows), droppedStreams: dropped, streamRates: Object.fromEntries(Object.keys(good).map((k) => [k, good[k].streamRate])), heldBack, audioProblems: forFfmpeg ? Object.fromEntries(Object.keys(good).map((k) => [k, audioProblem(good[k].audioCodecs, decoders)])) : undefined });
+    const built = buildPlan({ results: r.rows, usage: usage ? usage.usage : [], settings, probe, chosenRates, chosenOutputs, stamps: r.stamps, alphaSources: alpha, alphaUnchecked: r.probes.failed, missing: missingSources(r.stamps, r.rows), droppedStreams: dropped, streamRates: Object.fromEntries(Object.keys(good).map((k) => [k, good[k].streamRate])), heldBack, audioProblems: forFfmpeg ? Object.fromEntries(Object.keys(good).map((k) => [k, (c: OutputContainer) => audioProblem(good[k].audioCodecs, decoders, c)])) : undefined });
     return withVerdicts(built, r.unreadable, r.notVfr);
   }
 
@@ -527,7 +530,7 @@ export default function ConformPanel({ results, projects, bridge, engine, isCepM
             if (refused) return Promise.resolve(refused);
             if (heldNames.indexOf(plan.output) < 0) heldNames.push(plan.output);
             const h = runConform(req, ffmpeg, {
-              source: plan.source, output, rate: plan.rate!, codec: plan.codec, format: plan.format,
+              source: plan.source, output, rate: plan.rate!, codec: plan.codec, format: plan.format, container: outputContainer(plan.source, plan.codec).muxer,
               details: plan.details, audioCodecs: (probesNow[plan.source] || { audioCodecs: null }).audioCodecs,
               // ProRes on the CPU (no hardware ProRes, or a frame too large for it) gets no hardware encoder name.
               hardwareEncoder: plan.speed === "hardware" && probe && probe.hardware[plan.codec] ? probe.hardware[plan.codec]!.encoder : undefined,
@@ -836,7 +839,7 @@ export default function ConformPanel({ results, projects, bridge, engine, isCepM
     );
   }
 
-  const tipCard = card && (showTipCard({ url: tip.url, turnedOff: tipState.off, notNow: tipState.notNow, converted: cardConverted, isError: card.isError }) || tipThanks) ? (
+  const tipCard = card && (showTipCard({ url: tip.url, code: tip.code, turnedOff: tipState.off, notNow: tipState.notNow, converted: cardConverted, isError: card.isError }) || tipThanks) ? (
     <TipCard url={tip.url} why={tip.why} code={tip.code} freeUrl={tip.freeUrl} onNotNow={() => tipEvent("not-now")} onTurnOff={() => { turnTipOff(); setTipThanks(true); tipEvent("code-ok"); }} initial={tipThanks ? { accepted: true } : undefined} />
   ) : null;
   const backToClips = onBackToClips && allRows.length > 0 ? (

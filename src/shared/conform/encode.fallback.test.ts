@@ -81,7 +81,7 @@ describe("one decision per file and codec (encoderFor)", () => {
 
 describe("the software encoders' arguments", () => {
   const job = (codec: "hevc", format: PictureFormat, label = "30") => ffmpegArgs({
-    source: "/in/a.mp4", output: "/out/a.mp4", rate: { ...rateByLabel(label)!, from: "average" }, codec, format, details: d(),
+    source: "/in/a.mp4", output: "/out/a.mp4", rate: { ...rateByLabel(label)!, from: "average" }, container: "mp4" as const, codec, format, details: d(),
   }).join(" ");
   it("ultrafast, at the file's class CRF, nothing else offered; libx265 is the only software encoder", () => {
     expect(SOFTWARE_QUALITY.hevc).toMatchObject({ encoder: "libx265", preset: "ultrafast" });
@@ -222,7 +222,7 @@ describe("quality and size by class of file", () => {
     expect(() => quality("nope", d())).toThrow();
   });
   it("a class's own value reaches the command, and the size figure its own class", () => {
-    const args = (over: Partial<MediaDetails>) => ffmpegArgs({ source: "/a.mp4", output: "/b.mp4", rate: { ...rateByLabel("30")!, from: "average" }, codec: "hevc", format: "8bit420", details: d(over) }).join(" ");
+    const args = (over: Partial<MediaDetails>) => ffmpegArgs({ source: "/a.mp4", output: "/b.mp4", rate: { ...rateByLabel("30")!, from: "average" }, container: "mp4" as const, codec: "hevc", format: "8bit420", details: d(over) }).join(" ");
     expect(args({ width: 3840, height: 2160 })).toContain("-crf 27 ");
     expect(args({ width: 1920, height: 1080 })).toContain("-crf 22 ");
     expect(args({ width: 1920, height: 1080, streamFrameRate: 120 })).toContain("-crf 15 ");
@@ -248,14 +248,14 @@ describe("Smaller, slower: every HEVC file made by libx265", () => {
   it("writes libx265 arguments at the class CRF, ultrafast", () => {
     const rate = { ...rateByLabel("30")!, from: "average" as const };
     const e = encoderFor("hevc", "8bit420", d(), M1_MAX, "smaller");
-    const args = ffmpegArgs({ source: "/m/a.mov", output: "/m/a CFR 30.mov", rate, codec: "hevc", format: e.format, details: d(), hardwareEncoder: undefined }).join(" ");
+    const args = ffmpegArgs({ source: "/m/a.mov", output: "/m/a CFR 30.mov", rate, container: "mov" as const, codec: "hevc", format: e.format, details: d(), hardwareEncoder: undefined }).join(" ");
     expect(args).toContain("-c:v libx265 -preset ultrafast -crf 22");
   });
   it("labels the frames with the source's color ahead of libx265, as on the hardware path", () => {
     const rate = { ...rateByLabel("30")!, from: "average" as const };
     const e = encoderFor("hevc", "10bit422", d(), M1_MAX, "smaller");
     const fx6 = { ...d(), primaries: "BT.709", transfer: "0E06040101010605", matrix: "BT.709", range: "Limited" } as MediaDetails;
-    const args = ffmpegArgs({ source: "/m/a.mxf", output: "/m/a CFR 50.mov", rate, codec: "hevc", format: e.format, details: fx6, hardwareEncoder: undefined }).join(" ");
+    const args = ffmpegArgs({ source: "/m/a.mxf", output: "/m/a CFR 50.mov", rate, container: "mov" as const, codec: "hevc", format: e.format, details: fx6, hardwareEncoder: undefined }).join(" ");
     expect(args).toContain("-map 0:V:0 -map 0:a? -vf setparams=range=tv:color_primaries=bt709:colorspace=bt709 -c:v libx265 ");
   });
 });

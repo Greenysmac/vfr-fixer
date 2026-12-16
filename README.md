@@ -4,7 +4,7 @@ VFR Fixer is a panel for Adobe Premiere Pro. It finds the variable frame rate (V
 
 ![VFR Fixer after a scan: four clips that may drift out of sync, each with its frame rate and how far it dips, and the button to fix them](docs/images/scan.png)
 
-Version 0.70. *Free and open source* (GPL v3). Works on macOS and Windows. Versions before 0.70 were called Premiere VFR Scanner.
+Version 0.71. *Free and open source* (GPL v3). Works on macOS and Windows. Versions before 0.70 were called Premiere VFR Scanner.
 
 ## TL;DR - THIS IS ALL YOU REALLY NEED TO KNOW to use it.
 
@@ -24,11 +24,11 @@ THIS EXTENSION WILL make *constant frame rate* **copies** and **relink your clip
 
 This is FREE open source. Things like signing the software cost money. If you [leave a tip on Ko-fi](https://ko-fi.com/greenysmac), the first thing I'll do is sign it for Windows.
 
-MORE DOCUMENTATION HERE: the [user guide](docs/guide.md) walks through every screen, and the [technical details](docs/technical.md) cover formats, hardware, the files it writes and building from source.
+MORE DOCUMENTATION HERE: the [user guide](docs/guide.md) walks through every screen, and the [technical details](docs/technical.md) cover formats, hardware, the files it writes and building from source, and the [roadmap](ROADMAP.md) says what's next.
 
 ## Install
 
-1. Download the `.zxp` for your system from the [Releases page](https://github.com/Greenysmac/vfr-fixer/releases): `VFR-Fixer-0.70-mac.zxp` or `VFR-Fixer-0.70-win.zxp`.
+1. Download the `.zxp` for your system from the [Releases page](https://github.com/Greenysmac/vfr-fixer/releases): `VFR-Fixer-0.71-mac.zxp` or `VFR-Fixer-0.71-win.zxp`.
 2. Install it with a ZXP installer, such as the aescripts ZXP Installer or Anastasiy's Extension Manager. Adobe's own command line installer works too, and its commands are in the [technical details](docs/technical.md#install).
 3. Restart Premiere Pro and choose Window, Extensions, VFR Fixer.
 

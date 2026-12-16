@@ -7,6 +7,7 @@
 import type { FilePlan } from "./plan";
 import { volumeOf, needsChoice } from "./plan";
 import { onSystemDrive, basename } from "./paths";
+import { keepsIphoneMetadata } from "./container";
 import { lossLine } from "./encode";
 import type { Codec } from "./encode";
 import type { ProjectMode } from "./project";
@@ -171,10 +172,11 @@ function buildAll(w: WarningInput): Warning[] {
   const dropped = live.filter((p) => p.droppedStreams.length > 0);
   // What the copy keeps (ffmpegArgs, vfr-addmeta): the first picture stream, every audio stream (spatial audio included),
   // timecode and the file's tags, on every platform. iPhone location and camera tracks (timed metadata, mebx) are put back
-  // only by the Mac helper; without it (Windows, or the helper missing) the copy has none. Subtitles, captions, other data
-  // tracks, attachments and further picture streams are dropped on every path (droppedStreams in alpha.ts).
+  // only by the Mac helper, and only into a .mov copy (keepsIphoneMetadata); without it (Windows, or the helper missing)
+  // or in an .mp4, .m4v or .mkv copy there are none. Subtitles, captions, other data tracks, attachments and further
+  // picture streams are dropped on every path (droppedStreams in alpha.ts).
   const metaKept = w.platform !== "win" && w.addMetadata === true;
-  const metaLost = metaKept ? [] : live.filter((p) => !!p.details && p.details.timedMetadataTracks > 0);
+  const metaLost = live.filter((p) => !!p.details && p.details.timedMetadataTracks > 0 && !(metaKept && keepsIphoneMetadata(p)));
   if (dropped.length > 0 || metaLost.length > 0) {
     const parts: string[] = [];
     if (dropped.length > 0) {

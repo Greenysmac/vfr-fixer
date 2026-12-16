@@ -10,6 +10,7 @@ import { uniqueOutputs } from "../../shared/conform/plan";
 import { normalizePath, shownPath } from "../../shared/conform/results";
 import { dirname, basename } from "../../shared/conform/paths";
 import { damagedAsidePath } from "../../shared/conform/record";
+import { outputContainer, withExt } from "../../shared/conform/container";
 
 const queued = new Set<string>();
 
@@ -475,9 +476,11 @@ export const NO_ALPHA_CHECK_LINE = "Media Encoder needs FFmpeg too. FFmpeg check
 /**
  * The files to send, with free names. Skipped files (alpha included) stay out, and so do files whose
  * alpha check failed: they are listed in `unchecked`, so the panel can say why they didn't go.
+ * Media Encoder always makes ProRes 422, so every name is a .mov, whatever container the run's HEVC copy would keep.
  */
 export function mediaEncoderPlans(plans: FilePlan[], exists: (p: string) => boolean, unchecked: ReadonlySet<string>, saved: Iterable<string> = []): { send: FilePlan[]; unchecked: FilePlan[] } {
-  const named = uniqueOutputs(plans.filter((p) => !unchecked.has(p.source)), takenOrQueued(exists, saved));
+  const asMov = plans.filter((p) => !unchecked.has(p.source)).map((p) => ({ ...p, output: withExt(p.output, outputContainer(p.source, "prores").ext) }));
+  const named = uniqueOutputs(asMov, takenOrQueued(exists, saved));
   return {
     send: named.filter((p) => !p.skip && !!p.rate && !!p.details && !!p.details.width && !!p.details.height),
     unchecked: plans.filter((p) => !p.skip && unchecked.has(p.source)),

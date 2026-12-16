@@ -71,7 +71,9 @@ import { IN_SEQUENCES_SKIP } from "../../shared/conform/plan";
 import { normalizePath } from "../../shared/conform/results";
 import { initialScreen, nextScreen, settingsOnClose, testScreenWords, testTiles, makingLine, settingsTestLine, ISSUES_URL } from "./first-run";
 import type { PanelScreen, ScreenState } from "./first-run";
-import { Header, Footer, StepsBar, PinBar, Strip, IconChevron, useWidthClass, useSkin, useOnChange, DRIFT_COLOR, STEADY_COLOR } from "./Chrome";
+import { Header, Footer, StepsBar, PinBar, Strip, IconChevron, useWidthClass, useSkin, useOnChange, UpdateChipContext, DRIFT_COLOR, STEADY_COLOR } from "./Chrome";
+import { updateView, useUpdateCheck } from "./update-check";
+import type { UpdateRecord } from "./update-check";
 import { FirstScreen, TestScreen } from "./FirstRun";
 import SettingsScreen from "./SettingsScreen";
 import ClipList from "./ClipList";
@@ -191,6 +193,10 @@ export interface FlowProps {
   initialRunEnd?: RunEnd;
   /** The gallery's and the tests' put-back result. */
   initialPutBackOutcome?: PutBackOutcome;
+  /** The update check's record (update-check.ts); no chip and "Not checked yet." when not given. */
+  update?: UpdateRecord;
+  /** The time the update record is read against (tests); now when not given. */
+  updateNow?: number;
 }
 
 /** Layout effects only where there is a window (the tests render on the server). */
@@ -313,6 +319,9 @@ export function Flow(p: FlowProps) {
   const busy = lockedNow;
   // The host is another version than the page: nothing that asks it to change the project may start.
   const blocked = !!p.hostError;
+  // The update notice: the chip on every screen's header, gone while anything runs and during the test (update-check.ts).
+  const upd = updateView(p.update || {}, { enabled: settings.updateCheck !== false, installed: SHOWN_VERSION, now: p.updateNow || Date.now() });
+  const chipShown = upd.chip && !lockedNow && probeState !== "checking" && screen.screen !== "testing" ? upd.chip : null;
 
   // The results.
   const stale = !p.scanning && p.summary !== null && !!p.scannedProjectIds && !sameProjects(p.selectedProjectIds, p.scannedProjectIds);
@@ -477,6 +486,7 @@ export function Flow(p: FlowProps) {
         conformedCopy={oneIsCopy}
         initialOpen={p.initialSettingsOpen}
         locked={lockedNow}
+        updateLine={upd.line}
       />
     );
   }
@@ -722,14 +732,16 @@ export function Flow(p: FlowProps) {
   ) : null;
 
   return (
-    <div className={`app ${width}`} ref={rootRef}>
-      {whyView}
-      {/* Everything under the Why view stays mounted, hidden, so Back finds it as it was (why-test.ts looks in .app-body). */}
-      <div className="app-body" hidden={why.open || undefined}>
-        {over}
-        {flowBody}
+    <UpdateChipContext.Provider value={chipShown}>
+      <div className={`app ${width}`} ref={rootRef}>
+        {whyView}
+        {/* Everything under the Why view stays mounted, hidden, so Back finds it as it was (why-test.ts looks in .app-body). */}
+        <div className="app-body" hidden={why.open || undefined}>
+          {over}
+          {flowBody}
+        </div>
       </div>
-    </div>
+    </UpdateChipContext.Provider>
   );
 }
 
@@ -748,6 +760,8 @@ export default function App() {
 
   const [settings, setSettings] = useState<PanelSettings>(() => loadSettings());
   useSkin();
+  // Once a day, after the first render, ask GitHub whether a newer version is out (update-check.ts).
+  const update = useUpdateCheck(settings.updateCheck !== false);
   const choice: TagChoice = {
     field: settings.field,
     label: settings.label,
@@ -1051,6 +1065,7 @@ export default function App() {
 
   return (
     <Flow
+      update={update}
       isCepMode={isCepMode}
       engineReady={engineReady}
       engineError={engineError}

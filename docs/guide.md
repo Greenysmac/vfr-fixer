@@ -41,6 +41,8 @@ Quality:
 - **Small files (HEVC)**, the default. They look like the original and take little space. Each choice shows an estimated size for these clips.
 - **Editing files (ProRes 422)**. For heavy color work. Very big files (in this example, 23 times the originals), and they work on every computer.
 
+An HEVC file keeps the original's container (an .mp4 stays an .mp4, a .mov stays a .mov). ProRes files are always .mov.
+
 Where the new files go:
 
 - **Next to the original files**, in a new folder named `media CFR` beside the media folder.

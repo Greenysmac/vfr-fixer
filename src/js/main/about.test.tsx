@@ -31,7 +31,7 @@ describe("the About footer", () => {
     const prev = (globalThis as any).window;
     (globalThis as any).window = w;
     try {
-      const tree = About();
+      const tree = About({ tipUrl: "" });
       buttons(tree).forEach((b) => b.props.onClick());
     } finally {
       (globalThis as any).window = prev;

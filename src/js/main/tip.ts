@@ -4,7 +4,7 @@
  */
 
 /** The tip page. Empty: no card and no footer link. */
-export const TIP_URL = "";
+export const TIP_URL = "https://ko-fi.com/greenysmac";
 /** Jeff's own one or two sentences on why a tip helps. Empty: nothing is shown in that spot. */
 export const TIP_WHY = "";
 /** The thank-you code from the page after a tip. Empty: no code is accepted. */
@@ -29,9 +29,9 @@ export function turnTipOff(s: Store | null = store()): void {
   try { if (s) s.setItem(TIP_OFF_KEY, "1"); } catch { /* the card shows again next time */ }
 }
 
-/** The card shows after a finished conform that converted a file, while there is a link, no good code yet, and no Not now. */
-export function showTipCard(t: { url: string; turnedOff: boolean; notNow: boolean; converted: number; isError: boolean }): boolean {
-  return !!t.url && !t.turnedOff && !t.notNow && t.converted > 0 && !t.isError;
+/** The card shows after a finished conform that converted a file, while there is a link and a set code, no good code yet, and no Not now. */
+export function showTipCard(t: { url: string; code: string; turnedOff: boolean; notNow: boolean; converted: number; isError: boolean }): boolean {
+  return !!t.url && !!t.code && !t.turnedOff && !t.notNow && t.converted > 0 && !t.isError;
 }
 
 /** What the card's state does on each event: a new finished conform clears Not now; a good code turns it off for good. */
@@ -68,7 +68,7 @@ export const TIP_LINES = {
   codeLabel: "Thank-you code",
   turnOff: "Turn off this card",
   thanks: "Thanks. This card won't show again. Tip Jeff stays at the bottom of the panel.",
-  wrong: "That code didn't work. It's on the thank-you page after a tip.",
+  wrong: "That code didn't work. It's in Ko-fi's thank-you message after a tip.",
   notNow: "Not now",
   qrAlt: "QR code for the tip page",
   footer: "Tip Jeff",

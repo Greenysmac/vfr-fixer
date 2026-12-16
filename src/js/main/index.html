@@ -64,7 +64,11 @@
     .head { display: flex; align-items: center; gap: 8px; min-height: 32px; margin-bottom: 8px; }
     .head .name { font-size: 14px; font-weight: 700; letter-spacing: .005em; }
     .head .back { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
-    .icons { margin-left: auto; display: flex; gap: 2px; }
+    .head .name { min-width: 0; }
+    .icons { margin-left: auto; display: flex; align-items: center; gap: 2px; flex: none; }
+    /* The update chip: outlined in Premiere's highlight blue, normal text, one line, 24 px tall. */
+    .update-chip { display: inline-flex; align-items: center; min-height: 24px; margin-right: 6px; padding: 0 8px; border: 1px solid var(--blue-hi); border-radius: 12px; background: transparent; color: var(--text); font-size: 12px; font-weight: 600; white-space: nowrap; flex: none; }
+    .update-chip:hover { background: rgba(18, 112, 223, .18); }
     .icon-btn { width: 30px; height: 30px; display: grid; place-items: center; background: transparent; border: 0; border-radius: 4px; color: var(--dim); cursor: pointer; padding: 0; }
     .icon-btn:hover:not(:disabled) { background: #2a2a2a; color: var(--text); }
     .icon-btn:disabled { color: #5a5a5a; cursor: default; }
@@ -277,6 +281,8 @@
     .answers .decision-name b { color: var(--text); }
     .answers .choices { margin-top: 6px; }
     .version { margin: 14px 0 0; font-size: 12px; color: var(--faint); }
+    .update-line { margin: 4px 0 0; font-size: 12px; color: var(--dim); }
+    .update-check { margin-top: 8px; font-size: 12px; color: var(--dim); }
 
     /* Pinned action bar, only while the main button is scrolled away */
     .pinbar-space { height: 60px; }

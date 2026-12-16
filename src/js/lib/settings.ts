@@ -31,6 +31,8 @@ export interface PanelSettings {
   searchBin: boolean;
   /** WARNING_GROUPS keys whose Conform warnings are turned off. Empty by default: all on. */
   warningsOff: string[];
+  /** Ask GitHub once a day whether a newer version is out (update-check.ts). On unless turned off; missing reads as on. */
+  updateCheck?: boolean;
 }
 
 export const DEFAULT_SETTINGS: PanelSettings = {
@@ -46,6 +48,7 @@ export const DEFAULT_SETTINGS: PanelSettings = {
   labelIndex: 15,
   searchBin: true,
   warningsOff: [],
+  updateCheck: true,
 };
 
 const KEY = "premiere-vfr-scanner:settings";
