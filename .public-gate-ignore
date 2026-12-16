@@ -1,0 +1,4 @@
+# The author's name is public in this project by the author's choice.
+your-name README.md # the copyright line
+your-name cep.config.ts # the package's publisher name
+your-name src/js/main/* # the panel's credit line, its link, and their tests

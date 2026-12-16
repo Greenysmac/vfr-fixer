@@ -1,0 +1,41 @@
+# Pinned sources for the bundled FFmpeg. build.sh downloads each archive into
+# build/ffmpeg/sources/, checks the SHA-256 and stops on a mismatch.
+#
+# Columns (whitespace separated, no spaces inside a value):
+#   key  version  sha256  filename  url  licence  targets
+#
+# Licence is the licence of the source archive (SPDX names, comma separated).
+# Targets is a comma separated list of the build targets that link or include it.
+#
+# To change a pin: edit the URL and filename, download the file, run
+# `shasum -a 256 <file>`, put the hash here, then run `build.sh clean` and rebuild.
+#
+# Pins and why:
+# - ffmpeg 9.1: released 2026-11-20. Its configure needs ffnvcodec >= 12.1.14.0, vpl >= 2.6
+#   and AMF >= 1.5.2 (AMF/core/Version.h check).
+# - x264: snapshot of the tip of the `stable` branch (commit
+#   b35605ace3ddf7c1a5d67a2eb553f034aef41d55, "i8mm & neon hpel_filter optimization",
+#   2025-06-08) from code.videolan.org. A GitLab archive is generated on request; if its hash
+#   ever changes with the same commit, compare the unpacked files before trusting the new hash.
+#   The panel makes no H.264 today; x264 stays in the build in case it is wanted again.
+# - x265 4.2: the release tarball from MulticoreWare's Bitbucket downloads.
+# - dav1d 1.5.5: the newest 1.5.x release (VideoLAN's release tarball; the SHA-256 is the one published
+#   beside it at downloads.videolan.org). It is the software AV1 decoder: FFmpeg's own av1 decoder
+#   only works through a hardware decoder, so without dav1d AV1 files (OBS game captures) can't be
+#   read. BSD-2-Clause, built as a static library with meson and ninja.
+# - nv-codec-headers n12.2.72.0: needs NVIDIA driver 551.76 or newer for NVENC. The newest tag
+#   (n13.1.15.0) raises the driver floor to the 570 series and adds nothing the panel uses
+#   (it adds H.264 10-bit and 4:2:2 encoding, AV1 tuning, MV-HEVC).
+# - AMF v1.5.3: the headers-only release asset.
+# - libvpl v2.17.0: Intel's oneVPL dispatcher, built as a static library. QSV loads Intel's
+#   runtime from the graphics driver at run time.
+# - mingw-w64 14.0.0 (C runtime) and winpthreads are linked into the Windows ffmpeg.exe from the
+#   Homebrew toolchain. They are not source rows here. Their licence texts are committed and pinned
+#   in scripts/ffmpeg-build/notices/ and shipped by scripts/bundle-ffmpeg.mjs.
+ffmpeg             9.1                 1a4d394ae63d190a526cd052eb4415c156b5c5e2df37efab41a7de0b8fde2433  ffmpeg-9.1.tar.xz                     https://ffmpeg.org/releases/ffmpeg-9.1.tar.xz                                                                                                         LGPL-2.1-or-later,GPL-2.0-or-later  mac-arm64,mac-x64,win-x64
+x264               stable-b35605ac     cd71a7515b0e9a012e1ac9b1f8415bebcaf6fc97d4db32286642ac4c0fbe24f9  x264-b35605ac.tar.gz                  https://code.videolan.org/videolan/x264/-/archive/b35605ace3ddf7c1a5d67a2eb553f034aef41d55/x264-b35605ace3ddf7c1a5d67a2eb553f034aef41d55.tar.gz  GPL-2.0-or-later                    mac-arm64,mac-x64,win-x64
+x265               4.2                 40b1ea0453e0309f0eba934e0ddf533f8f6295966679e8894e8f1c1c8d5e1210  x265_4.2.tar.gz                       https://bitbucket.org/multicoreware/x265_git/downloads/x265_4.2.tar.gz                                                                                GPL-2.0-or-later                    mac-arm64,mac-x64,win-x64
+nv-codec-headers   n12.2.72.0          dbeaec433d93b850714760282f1d0992b1254fc3b5a6cb7d76fc1340a1e47563  nv-codec-headers-n12.2.72.0.tar.gz    https://github.com/FFmpeg/nv-codec-headers/archive/refs/tags/n12.2.72.0.tar.gz                                                                         MIT                                 win-x64
+amf-headers        v1.5.3              0f521ad98041f8001147cded4a660127f18b1c27a801a5cd691bda1fa48381be  AMF-headers-v1.5.3.tar.gz            https://github.com/GPUOpen-LibrariesAndSDKs/AMF/releases/download/v1.5.3/AMF-headers-v1.5.3.tar.gz                                                      MIT                                 win-x64
+libvpl             v2.17.0             4de3e2faf1e8307fb282e4a43f443191810f6a6b0a484fffa7995ba1c814c6ec  libvpl-v2.17.0.tar.gz                 https://github.com/intel/libvpl/archive/refs/tags/v2.17.0.tar.gz                                                                                       MIT                                 win-x64
+dav1d              1.5.5               ca96b1d0ba3f01f55de7231d775892b64994ba061aaeeaaa4f662a390b3abf9e  dav1d-1.5.5.tar.xz                    https://downloads.videolan.org/pub/videolan/dav1d/1.5.5/dav1d-1.5.5.tar.xz                                                                            BSD-2-Clause                        mac-arm64,mac-x64,win-x64

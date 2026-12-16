@@ -1,0 +1,25 @@
+.DS_Store
+node_modules/
+reference/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+dist/
+build/
+coverage/
+
+.env
+.env.*
+!.env.example
+# src/bin holds binaries added at build or package time, never committed.
+# Only its README is tracked, so the folder exists in a fresh clone.
+src/bin/*
+!src/bin/README.md
+
+# Release packages made by npm run release:package
+release/
+
+# The Developer ID signing identity (scripts/build-addmeta.sh, scripts/ffmpeg-build/build.sh sign-mac, scripts/package-release.mjs).
+scripts/signing.local
